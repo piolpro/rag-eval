@@ -14,7 +14,10 @@ def main(argv=None):
     comp = sub.add_parser("compare")
     comp.add_argument("before")
     comp.add_argument("after")
+    comp.add_argument("--fail-on-regression", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "evaluate" and args.k <= 0:
+        ev.error("--k must be positive")
     if args.command == "evaluate":
         report = evaluate(load_cases(args.cases), args.k)
         text = json.dumps(report, indent=2)
@@ -22,7 +25,13 @@ def main(argv=None):
             open(args.output, "w", encoding="utf-8").write(text + "\n")
         print(text)
     else:
-        print(json.dumps(compare_reports(json.load(open(args.before, encoding="utf-8")), json.load(open(args.after, encoding="utf-8"))), indent=2))
+        with open(args.before, encoding="utf-8") as before, open(args.after, encoding="utf-8") as after:
+            try:
+                report = compare_reports(json.load(before), json.load(after))
+            except ValueError as exc:
+                comp.error(str(exc))
+        print(json.dumps(report, indent=2))
+        return int(args.fail_on_regression and bool(report["regressions"] or report["missing_cases"]))
     return 0
 
 if __name__ == "__main__":
