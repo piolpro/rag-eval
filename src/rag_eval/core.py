@@ -2,6 +2,8 @@ import json
 
 
 def recall_at_k(relevant, retrieved, k):
+    if k <= 0:
+        raise ValueError("k must be positive")
     relevant = set(relevant)
     if not relevant:
         return 0.0
@@ -62,6 +64,8 @@ def evaluate(cases, k=5):
 
 
 def compare_reports(before, after):
+    if before.get("k") != after.get("k"):
+        raise ValueError("reports use different k values; rerun with the same cutoff")
     before_cases = {x["id"]: x for x in before.get("cases", [])}
     after_cases = {x["id"]: x for x in after.get("cases", [])}
     regressions = []
@@ -70,4 +74,6 @@ def compare_reports(before, after):
         new = after_cases[case_id]["recall_at_k"]
         if new < old:
             regressions.append({"id": case_id, "before": old, "after": new})
-    return {"before_mrr": before.get("mrr", 0), "after_mrr": after.get("mrr", 0), "regressions": regressions}
+    return {"before_mrr": before.get("mrr", 0), "after_mrr": after.get("mrr", 0), "regressions": regressions,
+            "missing_cases": sorted(before_cases.keys() - after_cases.keys()),
+            "new_cases": sorted(after_cases.keys() - before_cases.keys())}

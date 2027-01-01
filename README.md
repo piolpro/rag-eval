@@ -35,6 +35,8 @@ rag-eval evaluate cases.jsonl --k 5 --output report.json
 rag-eval compare baseline.json report.json
 ```
 
+Use the same positive `--k` for both reports; comparisons reject mixed cutoffs. Add `--fail-on-regression` to compare for CI: exit 1 on lower per-case recall or missing baseline cases. Reports list added and missing cases.
+
 ## Test
 
 ```bash
